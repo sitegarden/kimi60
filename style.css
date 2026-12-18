@@ -2,3 +2,13 @@
 @media(max-width:600px){.lineup img{height:auto;width:45%;top:12%}.lineup img:nth-child(2){width:55%;left:84%!important}.lineup img:first-child{left:17%!important}.lineup img:nth-child(n+3){top:33%;width:55%}.lineup img:nth-child(3){left:30%!important}.lineup img:last-child{left:70%!important}.lineup{bottom:35%}}
 .portrait img{animation:enter .25s ease-out}@keyframes enter{from{translate:0 7px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.narr{font-size:.9em;font-weight:500;line-height:1.5;color:#655e7c;border-bottom:1px dashed #dad4ee;padding-bottom:7px;margin-bottom:7px}
+.stage .speech{background:#fffffff7;min-height:128px}
+.stage .choices button.primary{justify-content:center;border:0}
+.stage .choices button.primary:after{display:none}
+.stage .portrait img{height:135%}
+.stage .choices{animation:appear .22s}
+.lineup img{filter:drop-shadow(0 4px 7px #38356e30)}
+@media(max-height:720px){.stage .speech{min-height:104px;padding:17px 12px 9px;line-height:1.48}.stage .choices button{padding:7px 12px;min-height:41px}.stage .portrait{min-height:120px}.stage .top{padding:6px}.stage .panel{padding-bottom:8px}.stage .portrait img{height:128%}}
+details{margin:10px 0;background:#f6f6ff;padding:12px 15px;border-radius:16px;font-size:14px}
+details[open]{background:#f0eeff}summary{cursor:pointer;color:var(--a);font-weight:700}details p{font-weight:500}#insight h2,#ennea h2{margin:10px auto;font-size:21px}#ennea .choices{margin-bottom:20px}
