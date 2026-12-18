@@ -10,22 +10,21 @@ draw('<div class="cover"><div class="poster"><div class="ticket"><div class="pri
 function selectCast(info){draw('<section>'+btn('‹ タイトル','home()')+'<h2>'+(info?'キャラクター紹介':'誰と映画を撮る？')+'</h2><div class="grid">'+cast.map(([n,name,k,b,s,a],i)=>'<button class="card" style="--a:'+a+'" onclick="profile('+i+')"><div class="headshot f'+i+'">'+face(i,[0,1,0,0][i])+'<b>0'+(i+1)+'</b></div><strong>'+name+'</strong><small>'+k+'タイプ</small><span>'+s+'</span></button>').join('')+'</div></section>')}
 function profile(i){let [n,name,k,b,s]=cast[i];modal('<h2>'+name+'</h2>'+face(i,1).replace('<img','<img style="height:27dvh"')+'<p>'+b+'</p>「'+s+'」<div class="choices">'+btn(g?'セーブを上書きして始める':'この人と始める','start('+i+')','primary')+'</div>')}
 function start(c){pop.close();g={c,h:[],bond:0,queue:[],log:[],used:[],done:false};resume()}
-function resume(){document.body.style.setProperty('--a',cast[g.c][5]);if(g.talking)return whyScene();if(g.pending){save();return scene(g.pending)}if(g.done)return result();let n=g.h.length
+function resume(){syncBond();document.body.style.setProperty('--a',cast[g.c][5]);if(g.side)return sideScene();if(g.talking)return whyScene();if(g.pending){save();return scene(g.pending)}if(g.done)return result();let n=g.h.length
 if(n>=40&&!g.queue.length){if(n===40)score(g).forEach((x,i)=>{if(Math.abs(x.d)<=1||x.n<6)g.queue.push(i)})
 if(!g.queue.length){g.done=true;save();return result()}}
 let j=g.queue[0],e=extra[j],q=n<40?scenario(g)[n]:{bg:0,t:(g.review?'たとえばさ。':'ねえ。')+e[0],os:e.slice(1)}
 if(!g.order){g.order=q.os.map((_,k)=>k);for(let i=g.order.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[g.order[i],g.order[j]]=[g.order[j],g.order[i]]}}
-save();scene(q)}
+save();scene(callbacks(q,n))}
 function typeLine(line){
 clearInterval(timer);let pos=0
 window.finishLine=()=>{clearInterval(timer);$('words').textContent=line}
 if(speed)timer=setInterval(()=>{if(++pos>=line.length)finishLine();else $('words').textContent=line.slice(0,pos)},speed);else finishLine()
 }
-function advance(){g.pending=null;resume()}
+function advance(){g.pending=null;if(stops.includes(g.h.length))g.side={step:0};resume()}
 function scene(q){
 let n=g.h.length, pending=g.pending,idx=pending?n-1:n,away=idx>=22&&idx<=25&&g.h[21].k>=2
-let m=[20,21,22,23].includes(idx)||g.bond<0?2:[7,8,12,15,18,26,32,37].includes(idx)?1:0
-if(pending&&pending.m!=null)m=pending.m
+let m=emotion(idx,pending?g.h[idx].k:null)
 let line=pending?pending.ret:q.t
 let top=pending?'あなた「'+pending.label+'」':q.narr||'上映後、ロビーで。'
 let choices=pending?btn(idx===39?'その後へ　▸':'つづき　▸','advance()','primary'):g.order.map(i=>btn(q.os[i].slice(1).split('~')[0],'pick('+i+')')).join('')
@@ -35,19 +34,14 @@ if(pending)return
 window.pick=k=>{
 if(g.pending||n!==g.h.length)return
 let [raw,ret]=q.os[k].split('~'),s=raw[0],label=raw.slice(1)
-if(n===20&&k===1)ret=voice('逆ギレで映像が戻るなら、いくらでも付き合うけどさ。','……責めたかったわけじゃないよ。','待った、今のはちょっと刺さった。','……今は誰のせいか決めなくていいと思う。')
+ret=personal[n+'.'+k]?.[g.c]??ret
 if(n===21&&k>=2)ret=voice('……行ったか。傘くらい持ってけよ。','風邪、ひかないでね。','……あーあ。やっちゃったな。','少し時間を置こう。あとで連絡するね。')
 if(n===16&&k===2)ret=voice('じゃあ俺、誰に向かって言い訳してたんだよ。','そっか。今度は一緒に見てね。','俺の人生最大の見せ場が！','……もう一度やってみようか。')
-if(n===23&&k===1&&g.bond<0)g.bond+=2
-if(n===23&&k===2)g.bond-=3
-if(n===39&&k===2)g.bond=Math.min(0,g.bond)
-if([0,20,21,25,30,35].includes(n))g.bond+=({0:[1,0,0],20:[2,-4,-2,0],21:[1,1,-3,-3],25:[1,0,0],30:[1,0,-1],35:[0,0,1]})[n][k]
-if(raw.startsWith('-')&&/無視|返事をせず|適当に/.test(label))g.bond--
 g.h.push({s,k,label,ret,w:[7,26,11,36,13,38,10,39].includes(n)||n>=40?1.5:1,bg:q.bg})
 g.log.push([top+'<br>'+who()+'「'+line+'」',label,ret])
 if(n>=40)g.used.push(g.queue.shift())
 g.order=null
-if(ret){g.pending={bg:q.bg,label,ret,m:g.bond<0||n===20||n===21||n===39&&k===2?2:k===2?0:1}}
+if(ret)g.pending={bg:q.bg,label,ret}
 resume()
 }}
 function historyBox(){modal('<h3>上映記録</h3>'+g.log.map(([t,l,r])=>'<p>'+t+'</p><strong>あなた　'+l+'</strong><p>'+(r||'')+'</p><hr>').join('')+(!g.log.length?'まだ記録はありません':''))}
@@ -57,7 +51,7 @@ function quote(x){let o=x.proof.at(-1);return places[o.bg]+'で「'+o.label+'」
 function result(){
 let t=type(),xs=score(g),cold=g.bond<0
 let summary=(g.h[39].k===2?'今日だけの相棒だね。':cold?'いろいろあったね。':g.h[39].k===0?'次の約束、忘れないでね。':'また気が向いたらね。')+voice('口では何とでも言えるけど、','私が今日、素敵だなと思ったのは、','本日の主演賞！ 決め手は、','今日の記録で特に目立ったのは、')+notes[t[1]]+'ところ。'+(cold||g.h[39].k===2?'二人の映画、完成してよかった。':voice('その癖、次の映画でも見せてよ。','また一緒に撮れたら嬉しいな。','次回作も期待してるぞ！','次の作品でも同じ傾向が出るか、楽しみだね。'))
-draw('<section>'+btn('‹ タイトル','home()')+' '+btn('履歴','historyBox()')+'<article><img class="face" src="c'+g.c+(cold?2:1)+'.webp"><small>END　／　'+(g.h[39].k===2?'今日だけの相棒':cold?'離れた席で':g.bond>2?'ふたりの監督':'一日だけの相棒')+'</small><h1>'+t+'</h1><small>エニアグラム候補　'+enLabel()+'</small><br><strong>'+titles[t]+'</strong><p>'+who()+'「'+summary+'」</p>'+(g.review?'<b>再検証　'+g.review+' → '+t+'</b>':'')+xs.map(x=>'<div class="row"><span>'+x.pair[0]+'　'+x.p+'%</span><span>'+(100-x.p)+'%　'+x.pair[1]+'</span></div><div class="bar"><div style="width:'+x.p+'%"></div></div>').join('')+'<small>回答の傾向を示す目安。得点が同じ場合は直近の選択を優先。</small><p>'+notes[t[0]]+'。'+notes[t[3]]+'タイプ。</p><b>長所</b>　'+(t[2]==='T'?'課題の核心を整理できる':'人の思いをくみ取れる')+'。'+(t[3]==='J'?'段取りで周囲を支える。':'急な変更にも柔軟。')+'<p><b>短所</b>　'+(t[1]==='N'?'発想が先を走り、細部を飛ばしがち。':'目の前に集中して別の可能性を見落としがち。')+(t[0]==='E'?'相手が考える間も大切に。':'頭の中の結論が周りに伝わりにくいことも。')+'</p><div class="choices">'+btn('性格分析・エニアグラムを見る',"document.getElementById('insight').scrollIntoView()",'primary')+btn('結果画像を保存','picture()')+btn('SNSでシェア','shareIt()')+'</div></article><article id="reply"></article>'+insights()+'<article><h3>フィルムに残った理由</h3>'+xs.map(x=>'<p><strong>'+x.win+'　'+notes[x.win]+'</strong><br>'+quote(x)+'。ほかの場面を含めて'+x.n+'回中'+x.proof.length+'回、この方向を選んだ。'+(Math.abs(x.d)<=1?' かなり僅差。':'')+'</p>').join('')+'</article>'+btn('もう一度遊ぶ','selectCast(0)')+'</section>')
+draw('<section>'+btn('‹ タイトル','home()')+' '+btn('履歴','historyBox()')+'<article><img class="face" src="c'+g.c+(cold||g.h[39].k===2?0:1)+'.webp"><small>END　／　'+(g.h[39].k===2?'今日だけの相棒':cold?'離れた席で':g.bond>2?'ふたりの監督':'一日だけの相棒')+'</small><h1>'+t+'</h1><small>エニアグラム候補　'+enLabel()+'</small><br><strong>'+titles[t]+'</strong><p>'+who()+'「'+summary+'」</p>'+(g.review?'<b>再検証　'+g.review+' → '+t+'</b>':'')+xs.map(x=>'<div class="row"><span>'+x.pair[0]+'　'+x.p+'%</span><span>'+(100-x.p)+'%　'+x.pair[1]+'</span></div><div class="bar"><div style="width:'+x.p+'%"></div></div>').join('')+'<small>回答の傾向を示す目安。得点が同じ場合は直近の選択を優先。</small><p>'+notes[t[0]]+'。'+notes[t[3]]+'タイプ。</p><b>長所</b>　'+(t[2]==='T'?'課題の核心を整理できる':'人の思いをくみ取れる')+'。'+(t[3]==='J'?'段取りで周囲を支える。':'急な変更にも柔軟。')+'<p><b>短所</b>　'+(t[1]==='N'?'発想が先を走り、細部を飛ばしがち。':'目の前に集中して別の可能性を見落としがち。')+(t[0]==='E'?'相手が考える間も大切に。':'頭の中の結論が周りに伝わりにくいことも。')+'</p><div class="choices">'+btn(who()+'との相性を見る　'+signed(g.bond),"document.getElementById('pair').scrollIntoView()")+btn('合いそうな16タイプを見る',"document.getElementById('match').scrollIntoView()")+btn('性格分析・エニアグラムを見る' ,"document.getElementById('insight').scrollIntoView()",'primary')+btn('結果画像を保存','picture()')+btn('SNSでシェア','shareIt()')+'</div></article><article id="reply"></article>'+pairReport()+'<article id="match">'+matchCard()+'</article>'+insights()+'<article><h3>フィルムに残った理由</h3>'+xs.map(x=>'<p><strong>'+x.win+'　'+notes[x.win]+'</strong><br>'+quote(x)+'。ほかの場面を含めて'+x.n+'回中'+x.proof.length+'回、この方向を選んだ。'+(Math.abs(x.d)<=1?' かなり僅差。':'')+'</p>').join('')+'</article>'+btn('もう一度遊ぶ','selectCast(0)')+'</section>')
 reply(voice('で、異議は？','どう感じた？','感想タイム！','検討したい点はある？'),['納得した！','こんなの俺じゃないよ','他のタイプが良かった','本当にこのタイプなの？'],false)}
 function reply(t,os,scroll=true){$('reply').innerHTML='<strong>'+who()+'</strong><p>'+t+'</p><div class="choices">'+os.map((o,i)=>btn(o,'debate('+i+')')).join('')+'</div>';if(scroll)$('reply').scrollIntoView({block:'center'})}
 function debate(i){if(i===0&&$('reply').innerText.includes('タイトルに戻る'))return home();if(i===0)return reply(voice('素直じゃん。じゃ、またな。','聞いてくれてありがとう。','これにてクランクアップ！','了解。記録は残しておくね。'),['タイトルに戻る','やっぱり反論する'])
